@@ -30,6 +30,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Runtime.Serialization;
@@ -1267,6 +1268,8 @@ namespace TagLib
 		///    not be resolved or the library does not support an
 		///    internal feature of the file crucial to its reading.
 		/// </exception>
+		[UnconditionalSuppressMessage ("Trimming", "IL2072",
+			Justification = "Every type in FileTypes.AvailableTypes came through FileTypes.Register, whose parameter keeps the public constructors.")]
 		public static File Create (IFileAbstraction abstraction, string mimetype, ReadStyle propertiesStyle)
 		{
 			if (mimetype == null) {

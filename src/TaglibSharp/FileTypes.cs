@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TagLib
 {
@@ -48,46 +49,6 @@ namespace TagLib
 		static Dictionary<string, Type> file_types;
 
 		/// <summary>
-		///    Contains a static array of file types contained in the
-		///    TagLib# assembly.
-		/// </summary>
-		/// <remarks>
-		///    A static Type array is used instead of getting types by
-		///    reflecting the executing assembly as Assembly.GetTypes is
-		///    very inefficient and leaks every type instance under
-		///    Mono. Not reflecting taglib-sharp.dll saves about 120KB
-		///    of heap.
-		/// </remarks>
-		static readonly Type[] static_file_types = new[] {
-			typeof(Aac.File),
-			typeof(Aiff.File),
-			typeof(Ape.File),
-			typeof(Asf.File),
-			typeof(Audible.File),
-			typeof(Dsf.File),
-			typeof(Flac.File),
-			typeof(Matroska.File),
-			typeof(Gif.File),
-			typeof(Image.NoMetadata.File),
-			typeof(Jpeg.File),
-			typeof(Mpeg4.File),
-			typeof(Mpeg.AudioFile),
-			typeof(Mpeg.File),
-			typeof(MusePack.File),
-			typeof(Ogg.File),
-			typeof(Png.File),
-			typeof(Riff.File),
-			typeof(Tiff.Arw.File),
-			typeof(Tiff.Cr2.File),
-			typeof(Tiff.Dng.File),
-			typeof(Tiff.File),
-			typeof(Tiff.Nef.File),
-			typeof(Tiff.Pef.File),
-			typeof(Tiff.Rw2.File),
-			typeof(WavPack.File)
-		};
-
-		/// <summary>
 		///    Constructs and initializes the <see cref="FileTypes" />
 		///    class by registering the default types.
 		/// </summary>
@@ -106,8 +67,35 @@ namespace TagLib
 
 			file_types = new Dictionary<string, Type> ();
 
-			foreach (Type type in static_file_types)
-				Register (type);
+			// Each type is registered by name rather than from an array, so that
+			// trimming and Native AOT keep its public constructors, which
+			// File.Create calls through reflection.
+			Register (typeof (Aac.File));
+			Register (typeof (Aiff.File));
+			Register (typeof (Ape.File));
+			Register (typeof (Asf.File));
+			Register (typeof (Audible.File));
+			Register (typeof (Dsf.File));
+			Register (typeof (Flac.File));
+			Register (typeof (Matroska.File));
+			Register (typeof (Gif.File));
+			Register (typeof (Image.NoMetadata.File));
+			Register (typeof (Jpeg.File));
+			Register (typeof (Mpeg4.File));
+			Register (typeof (Mpeg.AudioFile));
+			Register (typeof (Mpeg.File));
+			Register (typeof (MusePack.File));
+			Register (typeof (Ogg.File));
+			Register (typeof (Png.File));
+			Register (typeof (Riff.File));
+			Register (typeof (Tiff.Arw.File));
+			Register (typeof (Tiff.Cr2.File));
+			Register (typeof (Tiff.Dng.File));
+			Register (typeof (Tiff.File));
+			Register (typeof (Tiff.Nef.File));
+			Register (typeof (Tiff.Pef.File));
+			Register (typeof (Tiff.Rw2.File));
+			Register (typeof (WavPack.File));
 		}
 
 		/// <summary>
@@ -118,11 +106,15 @@ namespace TagLib
 		///    A <see cref="Type" /> object for the class to register.
 		/// </param>
 		/// <remarks>
-		///    In order to register mime-types, the class represented by
+		///    <para>In order to register mime-types, the class represented by
 		///    <paramref name="type" /> should use the <see
-		///    cref="SupportedMimeType" /> custom attribute.
+		///    cref="SupportedMimeType" /> custom attribute.</para>
+		///    <para>The public constructors of <paramref name="type" />
+		///    are kept by trimming and Native AOT, as <see
+		///    cref="File.Create(string)" /> creates instances through
+		///    them.</para>
 		/// </remarks>
-		public static void Register (Type type)
+		public static void Register ([DynamicallyAccessedMembers (DynamicallyAccessedMemberTypes.PublicConstructors)] Type type)
 		{
 			Attribute[] attrs = Attribute.GetCustomAttributes (type, typeof (SupportedMimeType), false);
 
