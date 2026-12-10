@@ -874,24 +874,15 @@ namespace TagLib.Id3v2
 
 		/// <summary>
 		///    Adds one ID3v2.2 or ID3v2.3 text value to a field list,
-		///    splitting it the way the frame type requires.
+		///    splitting a genre on ";". "/" never splits a value:
+		///    "AC/DC" is one artist.
 		/// </summary>
 		void ParseValue (string value, List<string> field_list)
 		{
-			if (FrameId == FrameType.TCOM ||
-				FrameId == FrameType.TEXT ||
-				FrameId == FrameType.TMCL ||
-				FrameId == FrameType.TOLY ||
-				FrameId == FrameType.TOPE ||
-				FrameId == FrameType.TSOC ||
-				FrameId == FrameType.TSOP ||
-				FrameId == FrameType.TSO2 ||
-				FrameId == FrameType.TPE1 ||
-				FrameId == FrameType.TPE2 ||
-				FrameId == FrameType.TPE3 ||
-				FrameId == FrameType.TPE4) {
-				field_list.AddRange (value.Split ('/'));
-			} else if (FrameId == FrameType.TCON) {
+			if (FrameId == FrameType.TCON) {
+				// A "/" left before a genre (as in "/0") is not a value.
+				value = value.TrimStart ('/', ' ');
+
 				while (value.Length > 1 && value[0] == '(') {
 					int closing = value.IndexOf (')');
 					if (closing < 0)
@@ -909,7 +900,7 @@ namespace TagLib.Id3v2
 				}
 
 				if (value.Length > 0)
-					field_list.AddRange (value.Split (new[] { '/', ';' }));
+					field_list.AddRange (value.Split (';'));
 			} else {
 				field_list.Add (value);
 			}
