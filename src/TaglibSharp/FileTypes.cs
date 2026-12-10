@@ -95,6 +95,7 @@ namespace TagLib
 			Register (typeof (Tiff.Nef.File));
 			Register (typeof (Tiff.Pef.File));
 			Register (typeof (Tiff.Rw2.File));
+			Register (typeof (Tta.File));
 			Register (typeof (WavPack.File));
 		}
 
