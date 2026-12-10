@@ -88,7 +88,11 @@ namespace TaglibSharp.Tests.FileFormats
 			System.IO.File.Copy (corrupt_file, tmp_file);
 			var tmp = File.Create (tmp_file);
 
-			Assert.AreEqual ("T", tmp.Tag.Title);
+			// The ID3v2.3 title frame holds "T", NUL, "T" and then NUL padding:
+			// a NUL-separated list of two values, the trailing NULs dropped.
+			var tag = (TagLib.Id3v2.Tag)tmp.GetTag (TagTypes.Id3v2);
+			var title = TagLib.Id3v2.TextInformationFrame.Get (tag, "TIT2", false);
+			CollectionAssert.AreEqual (new[] { "T", "T" }, title.Text);
 		}
 
 		[Test]

@@ -856,49 +856,11 @@ namespace TagLib.Id3v2
 			if (raw_version > 3 || FrameId == FrameType.TXXX) {
 				field_list.AddRange (data.ToStrings (encoding, 1));
 			} else if (data.Count > 1 && !data.Mid (1, delim.Count).Equals (delim)) {
-				string value = data.ToString (encoding, 1, data.Count - 1);
-
-				// Truncate values containing NULL bytes
-				int null_index = value.IndexOf ('\x00');
-				if (null_index >= 0) {
-					value = value.Substring (0, null_index);
-				}
-
-				if (FrameId == FrameType.TCOM ||
-					FrameId == FrameType.TEXT ||
-					FrameId == FrameType.TMCL ||
-					FrameId == FrameType.TOLY ||
-					FrameId == FrameType.TOPE ||
-					FrameId == FrameType.TSOC ||
-					FrameId == FrameType.TSOP ||
-					FrameId == FrameType.TSO2 ||
-					FrameId == FrameType.TPE1 ||
-					FrameId == FrameType.TPE2 ||
-					FrameId == FrameType.TPE3 ||
-					FrameId == FrameType.TPE4) {
-					field_list.AddRange (value.Split ('/'));
-				} else if (FrameId == FrameType.TCON) {
-					while (value.Length > 1 && value[0] == '(') {
-						int closing = value.IndexOf (')');
-						if (closing < 0)
-							break;
-
-						string number = value.Substring (1, closing - 1);
-
-						field_list.Add (number);
-
-						value = value.Substring (closing + 1).TrimStart ('/', ' ');
-
-						string text = Genres.IndexToAudio (number);
-						if (text != null && value.StartsWith (text))
-							value = value.Substring (text.Length).TrimStart ('/', ' ');
-					}
-
-					if (value.Length > 0)
-						field_list.AddRange (value.Split (new[] { '/', ';' }));
-				} else {
-					field_list.Add (value);
-				}
+				// ID3v2.2 and ID3v2.3 text may hold a NUL-separated
+				// list, the same as ID3v2.4: read every value, not
+				// only the first.
+				foreach (string value in data.ToStrings (encoding, 1))
+					ParseValue (value, field_list);
 			}
 
 			// Bad tags may have one or more nul characters at the
@@ -908,6 +870,49 @@ namespace TagLib.Id3v2
 				field_list.RemoveAt (field_list.Count - 1);
 
 			text_fields = field_list.ToArray ();
+		}
+
+		/// <summary>
+		///    Adds one ID3v2.2 or ID3v2.3 text value to a field list,
+		///    splitting it the way the frame type requires.
+		/// </summary>
+		void ParseValue (string value, List<string> field_list)
+		{
+			if (FrameId == FrameType.TCOM ||
+				FrameId == FrameType.TEXT ||
+				FrameId == FrameType.TMCL ||
+				FrameId == FrameType.TOLY ||
+				FrameId == FrameType.TOPE ||
+				FrameId == FrameType.TSOC ||
+				FrameId == FrameType.TSOP ||
+				FrameId == FrameType.TSO2 ||
+				FrameId == FrameType.TPE1 ||
+				FrameId == FrameType.TPE2 ||
+				FrameId == FrameType.TPE3 ||
+				FrameId == FrameType.TPE4) {
+				field_list.AddRange (value.Split ('/'));
+			} else if (FrameId == FrameType.TCON) {
+				while (value.Length > 1 && value[0] == '(') {
+					int closing = value.IndexOf (')');
+					if (closing < 0)
+						break;
+
+					string number = value.Substring (1, closing - 1);
+
+					field_list.Add (number);
+
+					value = value.Substring (closing + 1).TrimStart ('/', ' ');
+
+					string text = Genres.IndexToAudio (number);
+					if (text != null && value.StartsWith (text))
+						value = value.Substring (text.Length).TrimStart ('/', ' ');
+				}
+
+				if (value.Length > 0)
+					field_list.AddRange (value.Split (new[] { '/', ';' }));
+			} else {
+				field_list.Add (value);
+			}
 		}
 
 		/// <summary>
@@ -933,7 +938,9 @@ namespace TagLib.Id3v2
 
 			bool txxx = FrameId == FrameType.TXXX;
 
-			if (version > 3 || txxx) {
+			// ID3v2.2 and ID3v2.3 lists are NUL-separated, the same as ID3v2.4;
+			// only an ID3v2.2 or ID3v2.3 genre keeps its own syntax.
+			if (version > 3 || FrameId != FrameType.TCON) {
 
 				if (txxx) {
 					if (text.Length == 0)
@@ -955,7 +962,7 @@ namespace TagLib.Id3v2
 					if (text[i] != null)
 						v.Add (ByteVector.FromString (text[i], encoding));
 				}
-			} else if (FrameId == FrameType.TCON) {
+			} else {
 				bool prev_value_indexed = true;
 				StringBuilder data = new StringBuilder ();
 				foreach (string s in text) {
@@ -972,8 +979,6 @@ namespace TagLib.Id3v2
 				}
 
 				v.Add (ByteVector.FromString (data.ToString (), encoding));
-			} else {
-				v.Add (ByteVector.FromString (string.Join ("/", text), encoding));
 			}
 
 			return v;
