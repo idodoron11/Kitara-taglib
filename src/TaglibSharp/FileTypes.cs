@@ -86,6 +86,7 @@ namespace TagLib
 			Register (typeof (Mpeg.File));
 			Register (typeof (MusePack.File));
 			Register (typeof (Ogg.File));
+			Register (typeof (OptimFrog.File));
 			Register (typeof (Png.File));
 			Register (typeof (Riff.File));
 			Register (typeof (Tak.File));
