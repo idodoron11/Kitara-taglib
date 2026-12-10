@@ -1676,6 +1676,63 @@ namespace TaglibSharp.Tests.TaggingFormats
 		}
 
 		[Test]
+		public void TestVersion3TextListIsReadPastFirstNul ()
+		{
+			// ID3v2.3 text frames holding NUL-separated lists, in Latin-1
+			// and in UTF-16 with a BOM on every value.
+			var frames = new ByteVector ();
+			frames.Add (Version3TextFrame ("TPE1", StringType.Latin1, "Artist A", "Artist B"));
+			frames.Add (Version3TextFrame ("TCOM", StringType.UTF16, "Composer A", "Composer B", "Composer C"));
+			frames.Add (Version3TextFrame ("TCON", StringType.Latin1, "Rock", "Pop"));
+			frames.Add (Version3TextFrame ("TIT2", StringType.Latin1, "Title", ""));
+
+			var tag = new Tag (Version3Tag (frames));
+
+			CollectionAssert.AreEqual (new[] { "Artist A", "Artist B" }, tag.Performers);
+			CollectionAssert.AreEqual (new[] { "Composer A", "Composer B", "Composer C" }, tag.Composers);
+			CollectionAssert.AreEqual (new[] { "Rock", "Pop" }, tag.Genres);
+			Assert.AreEqual ("Title", tag.Title);
+		}
+
+		[Test]
+		public void TestVersion3TextListSurvivesSave ()
+		{
+			var tag = new Tag { Version = 3 };
+			tag.Performers = new[] { "Artist A", "Artist B" };
+			tag.AlbumArtists = new[] { "Album Artist A", "Album Artist B" };
+
+			var reread = new Tag (tag.Render ());
+
+			CollectionAssert.AreEqual (new[] { "Artist A", "Artist B" }, reread.Performers);
+			CollectionAssert.AreEqual (new[] { "Album Artist A", "Album Artist B" }, reread.AlbumArtists);
+		}
+
+		static ByteVector Version3TextFrame (string id, StringType encoding, params string[] values)
+		{
+			var body = new ByteVector ((byte)encoding);
+			for (int i = 0; i < values.Length; i++) {
+				if (i != 0)
+					body.Add (ByteVector.TextDelimiter (encoding));
+				body.Add (ByteVector.FromString (values[i], encoding));
+			}
+
+			var frame = new ByteVector (id);
+			frame.Add (ByteVector.FromUInt ((uint)body.Count));
+			frame.Add (new byte[] { 0, 0 });
+			frame.Add (body);
+			return frame;
+		}
+
+		static ByteVector Version3Tag (ByteVector frames)
+		{
+			var data = new ByteVector ("ID3");
+			data.Add (new byte[] { 3, 0, 0 });
+			data.Add (SynchData.FromUInt ((uint)frames.Count));
+			data.Add (frames);
+			return data;
+		}
+
+		[Test]
 		public void TestVersion3RvadFrameIsKeptOnRead ()
 		{
 			// RVAD (ID3v2.3 relative volume adjustment): increment flags, bits per value,
