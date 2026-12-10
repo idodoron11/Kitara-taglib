@@ -1695,6 +1695,42 @@ namespace TaglibSharp.Tests.TaggingFormats
 		}
 
 		[Test]
+		public void TestSlashDoesNotSplitText ()
+		{
+			var frames = new ByteVector ();
+			frames.Add (Version3TextFrame ("TPE1", StringType.Latin1, "AC/DC"));
+			frames.Add (Version3TextFrame ("TCOM", StringType.UTF16, "Lennon/McCartney", "Composer B"));
+			frames.Add (Version3TextFrame ("TCON", StringType.Latin1, "(17)Drum/Bass;Pop"));
+
+			var tag = new Tag (Version3Tag (frames));
+
+			CollectionAssert.AreEqual (new[] { "AC/DC" }, tag.Performers);
+			CollectionAssert.AreEqual (new[] { "Lennon/McCartney", "Composer B" }, tag.Composers);
+			CollectionAssert.AreEqual (new[] { "Rock", "Drum/Bass", "Pop" }, tag.Genres);
+
+			var version2 = new ByteVector ("ID3");
+			var frame = Version2TextFrame ("TP1", "AC/DC");
+			version2.Add (new byte[] { 2, 0, 0 });
+			version2.Add (SynchData.FromUInt ((uint)frame.Count));
+			version2.Add (frame);
+
+			CollectionAssert.AreEqual (new[] { "AC/DC" }, new Tag (version2).Performers);
+		}
+
+		[Test]
+		public void TestSlashSurvivesSave ()
+		{
+			for (byte version = 2; version <= 4; version++) {
+				var tag = new Tag { Version = version };
+				tag.Performers = new[] { "AC/DC", "Artist B" };
+
+				var reread = new Tag (tag.Render ());
+
+				CollectionAssert.AreEqual (new[] { "AC/DC", "Artist B" }, reread.Performers, "Version: " + version);
+			}
+		}
+
+		[Test]
 		public void TestVersion3TextListSurvivesSave ()
 		{
 			var tag = new Tag { Version = 3 };
