@@ -1634,6 +1634,47 @@ namespace TaglibSharp.Tests.TaggingFormats
 
 		delegate void TagTestFunc (Tag tag, string msg);
 
+		[Test]
+		public void TestVersion2LyricistAndOriginalArtistFrames ()
+		{
+			// ID3v2.2 "TXT" is the lyricist/text writer (v2.3 "TEXT") and "TOA" the
+			// original artist (v2.3 "TOPE"); "TOL" and "TOT" are the original lyricist and
+			// original album.
+			var frames = new ByteVector ();
+			frames.Add (Version2TextFrame ("TXT", "Lyricist"));
+			frames.Add (Version2TextFrame ("TOA", "Original Artist"));
+			frames.Add (Version2TextFrame ("TOL", "Original Lyricist"));
+			frames.Add (Version2TextFrame ("TOT", "Original Album"));
+
+			var data = new ByteVector ("ID3");
+			data.Add (new byte[] { 2, 0, 0 });
+			data.Add (SynchData.FromUInt ((uint)frames.Count));
+			data.Add (frames);
+
+			var tag = new Tag (data);
+
+			Assert.AreEqual ("Lyricist", TextFrame (tag, "TEXT"));
+			Assert.AreEqual ("Original Artist", TextFrame (tag, "TOPE"));
+			Assert.AreEqual ("Original Lyricist", TextFrame (tag, "TOLY"));
+			Assert.AreEqual ("Original Album", TextFrame (tag, "TOAL"));
+		}
+
+		static ByteVector Version2TextFrame (string id, string text)
+		{
+			var body = new ByteVector ((byte)StringType.Latin1);
+			body.Add (ByteVector.FromString (text, StringType.Latin1));
+			var frame = new ByteVector (id);
+			frame.Add (ByteVector.FromUInt ((uint)body.Count).Mid (1, 3));
+			frame.Add (body);
+			return frame;
+		}
+
+		static string TextFrame (Tag tag, string id)
+		{
+			var frame = TextInformationFrame.Get (tag, id, false);
+			return frame?.ToString ();
+		}
+
 		void TagTestWithSave (ref Tag tag, TagTestFunc testFunc)
 		{
 			testFunc (tag, "Before Save");
