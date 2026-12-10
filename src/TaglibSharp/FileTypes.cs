@@ -88,6 +88,7 @@ namespace TagLib
 			Register (typeof (Ogg.File));
 			Register (typeof (Png.File));
 			Register (typeof (Riff.File));
+			Register (typeof (Tak.File));
 			Register (typeof (Tiff.Arw.File));
 			Register (typeof (Tiff.Cr2.File));
 			Register (typeof (Tiff.Dng.File));
