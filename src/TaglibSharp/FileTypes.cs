@@ -71,6 +71,7 @@ namespace TagLib
 			// trimming and Native AOT keep its public constructors, which
 			// File.Create calls through reflection.
 			Register (typeof (Aac.File));
+			Register (typeof (Ac3.File));
 			Register (typeof (Aiff.File));
 			Register (typeof (Ape.File));
 			Register (typeof (Asf.File));
