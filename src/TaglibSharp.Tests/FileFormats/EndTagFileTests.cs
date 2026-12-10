@@ -15,6 +15,12 @@ namespace TaglibSharp.Tests.FileFormats
 	{
 		const int AudioSize = 4096;
 
+		// The end-tag types are registered by AdditionalFormats, not built into FileTypes.
+		static EndTagFileTests ()
+		{
+			AdditionalFormats.Register ();
+		}
+
 		/// <summary>
 		///    Builds a file: an optional ID3v2 tag, the header, filler
 		///    audio, then the optional APEv2 tag, Lyrics3 v2 block and
