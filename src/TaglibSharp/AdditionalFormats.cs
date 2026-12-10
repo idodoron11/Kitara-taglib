@@ -28,6 +28,9 @@ namespace TagLib
 	///    cref="File.AddFileTypeResolver" />).
 	/// </summary>
 	/// <remarks>
+	///    Call <see cref="Register" /> before the first <see
+	///    cref="File.Create(string)" />: until then these formats open as
+	///    unsupported (or, for ".spx", fail).
 	///    Every type is named directly, so trimming and Native AOT keep
 	///    the constructors that <see cref="File.Create(string)" /> calls.
 	/// </remarks>
@@ -53,6 +56,10 @@ namespace TagLib
 				Ogg.Codec.AddCodecProvider (Ogg.Codecs.Speex.FromPacket);
 				Ogg.Codec.AddCodecProvider (Ogg.Codecs.OggFlac.FromPacket);
 				File.AddFileTypeResolver (ResolveSpeex);
+				FileTypes.Register (typeof (Ac3.File));
+				FileTypes.Register (typeof (OptimFrog.File));
+				FileTypes.Register (typeof (Tak.File));
+				FileTypes.Register (typeof (Tta.File));
 				FileTypes.Register (typeof (Dsdiff.File));
 				File.AddFileTypeResolver (ResolveDsd);
 			}
