@@ -353,8 +353,11 @@ namespace TagLib.Id3v2
 			if (id == null || version < 2)
 				return null;
 
+			// RVAD is kept when reading an ID3v2.3 tag (as an UnknownFrame) so the
+			// relative volume adjustment it holds can be read; the other ID3v2.3-only
+			// frames are dropped.
 			if (!toVersion && (id == FrameType.EQUA ||
-				id == FrameType.RVAD || id == FrameType.TRDA ||
+				(id == FrameType.RVAD && version != 3) || id == FrameType.TRDA ||
 				id == FrameType.TSIZ))
 				return null;
 
