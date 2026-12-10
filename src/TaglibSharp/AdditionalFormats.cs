@@ -54,6 +54,7 @@ namespace TagLib
 				Ogg.Codec.AddCodecProvider (Ogg.Codecs.OggFlac.FromPacket);
 				File.AddFileTypeResolver (ResolveSpeex);
 				FileTypes.Register (typeof (Dsdiff.File));
+				File.AddFileTypeResolver (ResolveDsd);
 			}
 		}
 
@@ -66,6 +67,41 @@ namespace TagLib
 				return null;
 
 			return WithMimeType (new Ogg.File (abstraction, style), mimetype);
+		}
+
+		/// <summary>
+		///    Opens ".dsd" files by their content: "DSD " at the start is
+		///    a DSF file, "FRM8" a DSDIFF file. Anything else is left to
+		///    the mime table, which has no ".dsd" entry.
+		/// </summary>
+		static File ResolveDsd (File.IFileAbstraction abstraction, string mimetype, ReadStyle style)
+		{
+			if (mimetype != "taglib/dsd")
+				return null;
+
+			var magic = new byte[4];
+			var stream = abstraction.ReadStream;
+			try {
+				stream.Position = 0;
+				int read = 0;
+				while (read < magic.Length) {
+					int n = stream.Read (magic, read, magic.Length - read);
+					if (n <= 0)
+						break;
+					read += n;
+				}
+			} finally {
+				abstraction.CloseStream (stream);
+			}
+
+			var id = new ByteVector (magic);
+			if (id == Dsf.File.FileIdentifier)
+				return WithMimeType (new Dsf.File (abstraction, style), mimetype);
+
+			if (id == Dsdiff.File.FileIdentifier)
+				return WithMimeType (new Dsdiff.File (abstraction, style), mimetype);
+
+			return null;
 		}
 
 		static File WithMimeType (File file, string mimetype)
