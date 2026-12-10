@@ -1675,6 +1675,31 @@ namespace TaglibSharp.Tests.TaggingFormats
 			return frame?.ToString ();
 		}
 
+		[Test]
+		public void TestVersion3RvadFrameIsKeptOnRead ()
+		{
+			// RVAD (ID3v2.3 relative volume adjustment): increment flags, bits per value,
+			// then the right and left changes and peaks.
+			var body = new ByteVector (new byte[] { 3, 16, 0x10, 0x00, 0x10, 0x00, 0x7F, 0xFF, 0x7F, 0xFF });
+			var frames = new ByteVector ("RVAD");
+			frames.Add (ByteVector.FromUInt ((uint)body.Count));
+			frames.Add (new byte[] { 0, 0 });
+			frames.Add (body);
+
+			var data = new ByteVector ("ID3");
+			data.Add (new byte[] { 3, 0, 0 });
+			data.Add (SynchData.FromUInt ((uint)frames.Count));
+			data.Add (frames);
+
+			var tag = new Tag (data);
+
+			var rvad = new List<Frame> (tag.GetFrames ("RVAD"));
+			Assert.AreEqual (1, rvad.Count);
+			var frame = rvad[0] as UnknownFrame;
+			Assert.IsNotNull (frame);
+			Assert.AreEqual (body, frame.Data);
+		}
+
 		void TagTestWithSave (ref Tag tag, TagTestFunc testFunc)
 		{
 			testFunc (tag, "Before Save");
