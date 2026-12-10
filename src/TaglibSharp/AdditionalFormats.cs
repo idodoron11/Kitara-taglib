@@ -51,6 +51,7 @@ namespace TagLib
 				registered = true;
 
 				Ogg.Codec.AddCodecProvider (Ogg.Codecs.Speex.FromPacket);
+				Ogg.Codec.AddCodecProvider (Ogg.Codecs.OggFlac.FromPacket);
 				File.AddFileTypeResolver (ResolveSpeex);
 			}
 		}
