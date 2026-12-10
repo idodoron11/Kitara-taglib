@@ -896,6 +896,8 @@ namespace TagLib.Id3v2
 			int frame_data_position = data != null ? 0 : (int)position;
 			int frame_data_endposition = (data != null ? data.Count : (int)header.TagSize)
 				+ frame_data_position - (int)FrameHeader.Size (header.MajorVersion);
+			int tag_data_endposition = (data != null ? data.Count : (int)header.TagSize)
+				+ frame_data_position;
 
 
 			// Check for the extended header (ID3v2 only)
@@ -931,6 +933,14 @@ namespace TagLib.Id3v2
 
 				if (frame == null)
 					break;
+
+				// A frame whose size runs past the end of the tag is damaged: its
+				// data is cut short. Drop it, stop reading frames, keep the frames
+				// read so far, and mark the file as possibly corrupt.
+				if (frame_data_position > tag_data_endposition) {
+					file?.MarkAsCorrupt ("ID3v2 frame " + frame.FrameId.ToString (StringType.Latin1) + " runs past the end of the tag");
+					break;
+				}
 
 				// Only add frames that contain data.
 				if (frame.Size == 0)

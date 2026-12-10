@@ -1700,6 +1700,40 @@ namespace TaglibSharp.Tests.TaggingFormats
 			Assert.AreEqual (body, frame.Data);
 		}
 
+		[Test]
+		public void TestFrameRunningPastTheTagEndMarksTheFileCorrupt ()
+		{
+			// A good TIT2, then a TALB frame whose size runs far past the end of the tag.
+			var frames = new ByteVector ();
+			frames.Add (Version3TextFrame ("TIT2", "Survivor", null));
+			frames.Add (Version3TextFrame ("TALB", "Lost Album", 0x7FFF));
+			frames.Add (new byte[16]); // padding
+
+			var data = new ByteVector ("ID3");
+			data.Add (new byte[] { 3, 0, 0 });
+			data.Add (SynchData.FromUInt ((uint)frames.Count));
+			data.Add (frames);
+			data.Add (System.IO.File.ReadAllBytes (TestPath.Samples + "sample_v1_only.mp3"));
+
+			var file = new TagLib.Mpeg.AudioFile (new MemoryFileAbstraction (data.Count, data.Data));
+
+			Assert.IsTrue (file.PossiblyCorrupt);
+			var tag = (Tag)file.GetTag (TagTypes.Id3v2);
+			Assert.AreEqual ("Survivor", tag.Title);
+			Assert.IsNull (tag.Album);
+		}
+
+		static ByteVector Version3TextFrame (string id, string text, uint? size)
+		{
+			var body = new ByteVector ((byte)StringType.Latin1);
+			body.Add (ByteVector.FromString (text, StringType.Latin1));
+			var frame = new ByteVector (id);
+			frame.Add (ByteVector.FromUInt (size ?? (uint)body.Count));
+			frame.Add (new byte[] { 0, 0 });
+			frame.Add (body);
+			return frame;
+		}
+
 		void TagTestWithSave (ref Tag tag, TagTestFunc testFunc)
 		{
 			testFunc (tag, "Before Save");
